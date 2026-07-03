@@ -1,0 +1,20 @@
+{
+  "sourceImage": "assets/hamster-mascot/app/app-icon-wave-pouch-source-2026-06-30.png",
+  "style": "wave-pouch-brand-icon",
+  "subject": "waving hamster in red money pouch with gold coins",
+  "candidateSources": [
+    {
+      "image": "assets/hamster-mascot/app/app-icon-wave-pouch-source-2026-06-30.png",
+      "date": "2026-06-30",
+      "purpose": "official mobile app icon and low-frequency brand illustration",
+      "subject": "soft toy hamster waving from a red money pouch with gold coins",
+      "status": "applied"
+    }
+  ],
+  "outputs": [
+    "assets/hamster-mascot/app/app-icon-1024.png",
+    "assets/hamster-mascot/app/app-icon-512.png",
+    "assets/hamster-mascot/app/app-icon-192.png",
+    "assets/hamster-mascot/app/app-icon-180.png"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "守財倉鼠記帳",
+  "short_name": "守財倉鼠",
+  "description": "按住倉鼠拖動，單手快速記錄收入和支出。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fff9f4",
+  "theme_color": "#fff3ed",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "assets/hamster-mascot/app/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/hamster-mascot/app/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/hamster-mascot/app/app-icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

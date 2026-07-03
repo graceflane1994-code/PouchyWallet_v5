@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff3ed" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="守財倉鼠" />
+    <title>守財倉鼠記帳</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="assets/hamster-mascot/app/app-icon-192.png" />
+    <link rel="apple-touch-icon" href="assets/hamster-mascot/app/app-icon-180.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  </head>
+  <body>
+    <div class="app-splash" id="appSplash" aria-hidden="true">
+      <div class="splash-coins" aria-hidden="true">
+        <span class="splash-coin coin-one">$</span>
+        <span class="splash-coin coin-two">$</span>
+        <span class="splash-coin coin-three">$</span>
+      </div>
+      <div class="splash-mascot-wrap" aria-hidden="true">
+        <img class="splash-mascot" src="assets/hamster-mascot/app/app-icon-512.png" alt="" draggable="false" />
+        <span class="splash-pouch-glow"></span>
+      </div>
+      <div class="splash-copy">
+        <strong>守財倉鼠</strong>
+        <span>準備好記帳</span>
+      </div>
+    </div>
+
+    <main class="app-shell">
+      <section class="app-page is-active" id="page-home" data-page="home" aria-label="首頁">
+        <section class="onboarding-panel" id="onboardingHint" aria-label="首次使用提示">
+          <div class="onboarding-copy">
+            <strong data-i18n="home.onboarding.title">快速記帳玩法</strong>
+            <span data-i18n="home.onboarding.copy">按住倉鼠，向上拖是支出，向下拖是收入；拖到分類項目後放手就可以輸入金額。</span>
+            <ul class="onboarding-tips">
+              <li data-i18n="home.onboarding.tipDrag">拖到分類項目才放手</li>
+              <li data-i18n="home.onboarding.tipAccount">記帳時可選現金 / 銀行 / 信用卡</li>
+              <li data-i18n="home.onboarding.tipStats">統計月曆可點日期看明細</li>
+            </ul>
+          </div>
+          <button id="dismissOnboardingButton" type="button" data-i18n="common.ok">知道</button>
+        </section>
+
+        <section class="drag-zone" aria-label="快速記帳">
+          <div class="category-band expense-band" id="expenseBand">
+            <p data-i18n="home.drag.expenseItems">支出項目</p>
+            <div class="category-row" id="expenseCategories"></div>
+          </div>
+
+          <div class="pig-stage">
+            <div class="direction-label up" data-i18n="home.drag.expenseHint">↑ 上拖支出</div>
+            <button class="pig-button" id="pigButton" aria-label="按住倉鼠拖動記帳" data-i18n-aria="home.drag.buttonAria">
+              <picture>
+                <source srcset="assets/hamster-mascot/app/soft-toy-hamster-ui.webp" type="image/webp" />
+                <img class="pig-face" src="assets/hamster-mascot/app/soft-toy-hamster-ui.png" alt="守財倉鼠" draggable="false" />
+              </picture>
+              <img class="pig-face pig-face-expression" id="pigExpression" src="assets/hamster-mascot/app/soft-toy-hamster-happy.png" alt="" aria-hidden="true" draggable="false" />
+            </button>
+            <div class="income-collect-effect" id="incomeCollectEffect" aria-hidden="true">
+              <span class="income-pouch-glow"></span>
+              <span class="income-coin income-coin-one">$</span>
+              <span class="income-coin income-coin-two">$</span>
+              <span class="income-coin income-coin-three">$</span>
+              <span class="income-coin income-coin-four">$</span>
+            </div>
+            <button class="pig-mood" id="pigMood" type="button" aria-label="聽倉鼠講一句鼓勵" aria-live="polite" data-i18n-aria="home.mood.aria">倉鼠準備好儲錢</button>
+            <div class="drag-action-label" aria-hidden="true" data-i18n="home.drag.action">按住拖動 · 輕點選分類</div>
+            <div class="drag-demo-hand" id="dragDemoHand" aria-hidden="true"><span></span></div>
+            <button class="drag-demo-skip" id="skipDragDemoButton" type="button" hidden data-i18n="common.skip">跳過</button>
+            <div class="direction-label down" data-i18n="home.drag.incomeHint">↓ 下拖收入</div>
+          </div>
+
+          <div class="category-band income-band" id="incomeBand">
+            <p data-i18n="home.drag.incomeItems">收入項目</p>
+            <div class="category-row" id="incomeCategories"></div>
+          </div>
+        </section>
+
+        <section class="home-wallet-panel" id="homeWalletPanel" data-active-period="month" aria-label="錢袋狀態">
+          <div class="home-wallet-tabs" role="tablist" aria-label="切換錢袋狀態">
+            <button class="wallet-period-button is-active" type="button" data-wallet-period="month" aria-selected="true" data-i18n="home.wallet.monthTab">本月</button>
+            <button class="wallet-period-button" type="button" data-wallet-period="today" aria-selected="false" data-i18n="home.wallet.todayTab">今日</button>
+          </div>
+          <div class="home-wallet-viewport" id="homeWalletViewport" tabindex="0" aria-live="polite">
+            <div class="home-wallet-slides">
+              <article class="home-wallet-slide is-active" data-wallet-slide="month" aria-label="本月收支">
+                <div class="home-wallet-main">
+                  <span data-i18n="home.wallet.monthNet">本月淨額</span>
+                  <strong id="monthNet">$0</strong>
+                </div>
+                <div class="home-wallet-grid" aria-label="本月收入和支出">
+                  <div class="home-wallet-stat expense">
+                    <span data-i18n="home.wallet.monthExpense">本月支出</span>
+                    <strong id="monthExpense">$0</strong>
+                  </div>
+                  <div class="home-wallet-stat income">
+                    <span data-i18n="home.wallet.monthIncome">本月收入</span>
+                    <strong id="monthIncome">$0</strong>
+                  </div>
+                </div>
+                <div class="home-wallet-count">
+                  <span data-i18n="home.wallet.monthRecords">本月記錄</span>
+                  <strong id="monthRecordCount">0筆</strong>
+                </div>
+              </article>
+              <article class="home-wallet-slide" data-wallet-slide="today" aria-label="今日收支">
+                <div class="home-wallet-main">
+                  <span data-i18n="home.wallet.todayNet">今日淨額</span>
+                  <strong id="todayNet">$0</strong>
+                </div>
+                <div class="home-wallet-grid" aria-label="今日收入和支出">
+                  <div class="home-wallet-stat expense">
+                    <span data-i18n="home.wallet.todayExpense">今日支出</span>
+                    <strong id="todayExpense">$0</strong>
+                  </div>
+                  <div class="home-wallet-stat income">
+                    <span data-i18n="home.wallet.todayIncome">今日收入</span>
+                    <strong id="todayIncome">$0</strong>
+                  </div>
+                </div>
+                <div class="home-wallet-count">
+                  <span data-i18n="home.wallet.todayRecords">今日記錄</span>
+                  <strong id="todayRecordCount">0筆</strong>
+                </div>
+              </article>
+            </div>
+          </div>
+          <div class="wallet-dots" aria-hidden="true">
+            <span class="wallet-dot is-active"></span>
+            <span class="wallet-dot"></span>
+          </div>
+        </section>
+
+        <section class="home-recent-panel" aria-label="最近記錄">
+          <div class="section-title">
+            <h1 data-i18n="home.recent.title">最近記錄</h1>
+            <button id="viewAllRecordsButton" type="button" data-i18n="common.all">全部</button>
+          </div>
+          <div id="homeRecentList" class="home-recent-list"></div>
+        </section>
+
+        <section class="upcoming-panel" aria-label="即將扣款">
+          <div class="section-title">
+            <div>
+              <h1 data-i18n="home.upcoming.title">即將扣款</h1>
+              <span data-i18n="home.upcoming.subtitle">未來 30 日</span>
+            </div>
+            <button id="upcomingManageButton" type="button" data-i18n="home.upcoming.manage">設定</button>
+          </div>
+          <div class="upcoming-summary">
+            <span data-i18n="home.upcoming.total">預計扣款</span>
+            <strong id="upcomingTotal">$0</strong>
+          </div>
+          <div id="upcomingList" class="upcoming-list"></div>
+        </section>
+
+        <section class="goal-panel" aria-label="儲錢目標">
+          <div class="goal-head">
+            <div>
+              <span data-i18n="home.goal.title">儲錢目標</span>
+              <strong id="goalName">旅行基金</strong>
+            </div>
+            <div class="goal-actions" aria-label="管理儲錢目標">
+              <button class="goal-edit-button" id="addGoalButton" type="button" data-i18n="common.add">新增</button>
+              <button class="goal-edit-button" id="editGoalButton" type="button" data-i18n="common.edit">修改</button>
+              <button class="goal-delete-button" id="deleteGoalButton" type="button" data-i18n="common.delete">刪除</button>
+            </div>
+          </div>
+          <div class="goal-progress-story">
+            <div class="goal-copy">
+              <p id="goalText">$0 / $5,000</p>
+              <div class="goal-stat-grid" aria-label="儲錢目標狀態">
+                <div>
+                  <span data-i18n="home.goal.remaining">還差</span>
+                  <strong id="goalRemaining">$5,000</strong>
+                </div>
+                <div>
+                  <span data-i18n="home.goal.eta">預計完成</span>
+                  <strong id="goalEta">開始後估算</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="goal-progress-frame">
+            <div class="progress-track">
+              <span id="goalProgress"></span>
+            </div>
+            <span class="goal-badge" id="goalBadge" hidden data-i18n="home.goal.badge">達標徽章</span>
+            <div class="goal-confetti" id="goalConfetti" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+          <div class="goal-tabs" id="goalTabs" aria-label="選擇儲錢目標"></div>
+          <p class="goal-limit-text" id="goalLimitText" data-i18n="home.goal.limit">最多 6 個目標</p>
+        </section>
+      </section>
+
+      <section class="app-page" id="page-records" data-page="records" aria-label="記錄分析">
+        <section class="records-panel" aria-label="今日記錄">
+          <div class="section-title">
+            <h1 data-i18n="records.title">記錄</h1>
+          </div>
+          <div class="record-tools" aria-label="篩選記錄">
+            <select id="recordScopeFilter" aria-label="記錄範圍">
+              <option value="day" data-i18n="records.scope.day">日期</option>
+              <option value="month" data-i18n="records.scope.month">本月</option>
+              <option value="all" data-i18n="records.scope.all">全部</option>
+            </select>
+            <select class="record-account-filter" id="recordAccountFilter" aria-label="帳戶篩選">
+              <option value="all" data-i18n="records.allAccounts">全部帳戶</option>
+            </select>
+            <input id="recordDateFilter" type="date" aria-label="選擇記錄日期" />
+            <input id="recordSearchInput" type="search" maxlength="24" placeholder="搜尋分類 / 備註 / 帳戶" aria-label="搜尋記錄" data-i18n-placeholder="records.searchPlaceholder" data-i18n-aria="records.searchAria" />
+            <button id="clearRecordFilterButton" type="button" data-i18n="records.today">今日</button>
+          </div>
+          <div class="records-summary" id="recordsSummary" aria-label="今日收支摘要"></div>
+          <ul id="recordList"></ul>
+        </section>
+      </section>
+
+      <section class="app-page" id="page-accounts" data-page="accounts" aria-label="帳戶">
+        <section class="accounts-panel" aria-label="帳戶總覽">
+          <div class="section-title">
+            <h1 data-i18n="accounts.title">帳戶</h1>
+            <span id="accountTotal">$0</span>
+          </div>
+          <div class="account-overview" id="accountOverview" aria-label="帳戶摘要"></div>
+          <div id="accountList" class="account-list"></div>
+        </section>
+
+        <section class="opening-panel" aria-label="期初結餘">
+          <div class="section-title">
+            <h1 data-i18n="accounts.opening.title">期初結餘</h1>
+          </div>
+          <form class="opening-form" id="openingBalanceForm">
+            <div class="opening-balance-fields" id="openingBalanceFields"></div>
+            <button type="submit" data-i18n="common.save">儲存</button>
+          </form>
+        </section>
+
+        <section class="account-manage-panel" aria-label="自訂帳戶">
+          <div class="section-title">
+            <h1 data-i18n="accounts.manage.title">自訂帳戶</h1>
+            <span data-i18n="accounts.manage.subtitle">新增 / 改名 / 停用 / 刪除</span>
+          </div>
+          <form class="account-form" id="accountForm">
+            <label>
+              <span data-i18n="settings.category.icon">圖示</span>
+              <div class="account-icon-field">
+                <input id="accountIconImage" type="hidden" />
+                <button class="account-icon-button is-empty" id="accountIconButton" type="button" aria-label="選擇帳戶圖示">＋</button>
+                <input id="accountIcon" maxlength="2" placeholder="縮寫" aria-label="帳戶縮寫" />
+              </div>
+            </label>
+            <label>
+              <span data-i18n="accounts.manage.name">帳戶名稱</span>
+              <input id="accountName" maxlength="16" placeholder="HSBC / Alipay / 八達通" />
+            </label>
+            <label>
+              <span data-i18n="accounts.manage.openingBalance">初始結餘</span>
+              <input id="accountOpeningInput" type="number" inputmode="decimal" step="0.1" placeholder="0" />
+            </label>
+            <button id="saveAccountButton" type="submit" data-i18n="common.add">新增</button>
+            <button class="secondary-action" id="cancelAccountEditButton" type="button" hidden data-i18n="common.cancel">取消</button>
+          </form>
+          <div id="accountManager" class="account-manager"></div>
+        </section>
+
+        <section class="transfer-panel" aria-label="帳戶轉帳">
+          <div class="section-title">
+            <h1 data-i18n="accounts.transfer.title">帳戶轉帳</h1>
+          </div>
+          <form class="transfer-form" id="transferForm">
+            <select id="transferFrom" aria-label="轉出帳戶"></select>
+            <select id="transferTo" aria-label="轉入帳戶"></select>
+            <input id="transferAmount" type="number" inputmode="decimal" min="0" step="0.1" placeholder="金額" data-i18n-placeholder="amount.label" />
+            <input id="transferNote" type="text" maxlength="20" placeholder="備註" data-i18n-placeholder="common.note" />
+            <button type="submit" data-i18n="accounts.transfer.action">轉帳</button>
+          </form>
+        </section>
+      </section>
+
+      <section class="app-page" id="page-stats" data-page="stats" aria-label="統計">
+        <section class="stats-panel" aria-label="本月統計">
+          <div class="section-title">
+            <h1 data-i18n="stats.title">月度統計</h1>
+            <span id="statsHighlight">未有支出</span>
+          </div>
+          <div class="stats-grid">
+            <div>
+              <span data-i18n="type.income">收入</span>
+              <strong id="statsIncome">$0</strong>
+            </div>
+            <div>
+              <span data-i18n="type.expense">支出</span>
+              <strong id="statsExpense">$0</strong>
+            </div>
+            <div>
+              <span data-i18n="records.net">淨額</span>
+              <strong id="statsNet">$0</strong>
+            </div>
+          </div>
+          <p class="hamster-insight" id="hamsterInsight">小倉鼠等緊你第一筆記錄。</p>
+        </section>
+
+        <section class="monthly-review-panel" aria-label="月度回顧">
+          <div class="section-title">
+            <h1 data-i18n="stats.review.title">月度回顧</h1>
+            <span id="monthlyReviewLabel">本月</span>
+          </div>
+          <div class="monthly-review-grid" id="monthlyReview">
+            <div>
+              <span data-i18n="stats.review.compare">比上月</span>
+              <strong id="monthlyExpenseCompare">$0</strong>
+            </div>
+            <div>
+              <span data-i18n="stats.review.topExpense">最大支出</span>
+              <strong id="monthlyTopCategory">未有</strong>
+            </div>
+            <div>
+              <span data-i18n="stats.review.savingsRate">儲蓄率</span>
+              <strong id="monthlySavingsRate">0%</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="trend-panel stats-collapsible" data-stats-panel="trend" aria-label="每日支出趨勢">
+          <button class="stats-collapsible-toggle" type="button" data-stats-toggle="trend" aria-expanded="false" aria-controls="dailyTrendPanelBody">
+            <span>
+              <strong class="stats-collapsible-title" data-i18n="stats.trend.title">每日支出趨勢</strong>
+              <small class="stats-collapsible-summary" id="dailyTrendSummary">最近7日</small>
+            </span>
+            <span class="stats-collapsible-icon" aria-hidden="true">⌄</span>
+          </button>
+          <div class="stats-collapsible-body" id="dailyTrendPanelBody">
+            <div id="dailyTrend" class="daily-trend"></div>
+          </div>
+        </section>
+
+        <section class="calendar-panel stats-collapsible" data-stats-panel="calendar" aria-label="收支月曆">
+          <button class="stats-collapsible-toggle" type="button" data-stats-toggle="calendar" aria-expanded="false" aria-controls="calendarPanelBody">
+            <span>
+              <strong class="stats-collapsible-title" data-i18n="stats.calendar.title">收支月曆</strong>
+              <small class="stats-collapsible-summary" id="monthCalendarLabel"></small>
+            </span>
+            <span class="stats-collapsible-icon" aria-hidden="true">⌄</span>
+          </button>
+          <div class="stats-collapsible-body" id="calendarPanelBody">
+            <div class="calendar-controls" aria-label="切換月份">
+              <button id="prevMonthButton" type="button" aria-label="上一個月" data-i18n-aria="stats.calendar.prevMonth">‹</button>
+              <div class="calendar-picker">
+                <select id="calendarMonthSelect" aria-label="選擇月份" data-i18n-aria="stats.calendar.selectMonth"></select>
+                <input id="calendarYearInput" type="number" inputmode="numeric" min="2000" max="2099" aria-label="選擇年份" data-i18n-aria="stats.calendar.selectYear" />
+              </div>
+              <button id="nextMonthButton" type="button" aria-label="下一個月" data-i18n-aria="stats.calendar.nextMonth">›</button>
+              <button id="currentMonthButton" type="button" data-i18n="stats.calendar.currentMonth">回到本月</button>
+            </div>
+            <div id="monthCalendar" class="month-calendar"></div>
+          </div>
+        </section>
+
+        <section class="budget-status-panel stats-collapsible" data-stats-panel="budget" aria-label="本月預算">
+          <button class="stats-collapsible-toggle" type="button" data-stats-toggle="budget" aria-expanded="false" aria-controls="budgetStatusPanelBody">
+            <span>
+              <strong class="stats-collapsible-title" data-i18n="stats.budget.title">本月預算</strong>
+              <small class="stats-collapsible-summary" id="budgetStatusLabel">未有支出</small>
+            </span>
+            <span class="stats-collapsible-icon" aria-hidden="true">⌄</span>
+          </button>
+          <div class="stats-collapsible-body" id="budgetStatusPanelBody">
+            <div id="budgetStatus" class="budget-status"></div>
+          </div>
+        </section>
+
+        <section class="ratio-panel stats-collapsible" data-stats-panel="ratio" aria-label="月度支出比例">
+          <button class="stats-collapsible-toggle" type="button" data-stats-toggle="ratio" aria-expanded="true" aria-controls="expenseBreakdownPanelBody">
+            <span>
+              <strong class="stats-collapsible-title" data-i18n="stats.ratio.title">月度支出比例</strong>
+              <small class="stats-collapsible-summary" id="expenseBreakdownSummary">未有支出</small>
+            </span>
+            <span class="stats-collapsible-icon" aria-hidden="true">⌄</span>
+          </button>
+          <div class="stats-collapsible-body" id="expenseBreakdownPanelBody">
+            <div id="expenseBreakdown" class="expense-breakdown"></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="app-page" id="page-manage" data-page="manage" aria-label="設定">
+        <section class="category-panel settings-collapsible" data-settings-panel="category" aria-label="自訂分類">
+          <div class="section-title settings-collapsible-head">
+            <div class="settings-collapsible-heading">
+              <h1 data-i18n="settings.category.title">分類管理</h1>
+              <span id="categoryModeLabel">支出分類</span>
+            </div>
+            <button class="settings-collapsible-toggle" type="button" data-settings-toggle="category" aria-expanded="true" aria-controls="categoryPanelBody">
+              <span class="settings-collapsible-action" data-i18n="common.collapse">收起</span>
+              <span class="settings-collapsible-icon" aria-hidden="true">⌄</span>
+            </button>
+          </div>
+          <div class="settings-collapsible-body" id="categoryPanelBody">
+            <div class="category-type-tabs" id="categoryTypeTabs" aria-label="選擇分類類型">
+              <button class="is-active" type="button" data-category-type="expense" data-i18n="type.expense">支出</button>
+              <button type="button" data-category-type="income" data-i18n="type.income">收入</button>
+            </div>
+            <div class="favorite-shortcut-preview" id="favoriteShortcutPreview" aria-live="polite"></div>
+            <form class="category-form" id="categoryForm">
+              <select class="sr-only" id="categoryType" aria-label="分類類型">
+                <option value="expense">支出</option>
+                <option value="income">收入</option>
+              </select>
+              <label>
+                <span data-i18n="settings.category.icon">圖示</span>
+                <div class="category-icon-field">
+                  <input id="categoryIcon" type="hidden" />
+                  <input id="categoryIconImage" type="hidden" />
+                  <button class="category-icon-button is-empty" id="categoryIconButton" type="button" aria-label="選擇分類圖示" data-empty-label="＋">＋</button>
+                </div>
+              </label>
+              <label>
+                <span data-i18n="settings.category.name">名稱</span>
+                <input id="categoryName" maxlength="8" placeholder="分類名稱" data-i18n-placeholder="settings.category.namePlaceholder" />
+              </label>
+              <label id="categoryBudgetField">
+                <span data-i18n="settings.category.monthBudget">月預算</span>
+                <input id="categoryBudget" type="number" inputmode="decimal" min="0" step="10" placeholder="0" />
+              </label>
+              <button id="saveCategoryButton" type="submit" data-i18n="common.add">新增</button>
+              <button class="secondary-action" id="cancelCategoryEditButton" type="button" hidden data-i18n="common.cancel">取消</button>
+            </form>
+            <div id="categoryManager" class="category-manager"></div>
+            <div id="budgetManager" class="sr-only"></div>
+            <button class="sr-only" id="saveBudgetsButton" type="button" hidden>儲存預算</button>
+          </div>
+        </section>
+
+        <section class="recurring-panel settings-collapsible" data-settings-panel="recurring" aria-label="每月固定項目">
+          <div class="section-title settings-collapsible-head">
+            <div class="settings-collapsible-heading">
+              <h1 data-i18n="settings.recurring.title">每月固定項目</h1>
+              <span data-i18n="settings.recurring.subtitle">自動記錄</span>
+            </div>
+            <button class="settings-collapsible-toggle" type="button" data-settings-toggle="recurring" aria-expanded="false" aria-controls="recurringPanelBody">
+              <span class="settings-collapsible-action" data-i18n="common.expand">展開</span>
+              <span class="settings-collapsible-icon" aria-hidden="true">⌄</span>
+            </button>
+          </div>
+          <div class="settings-collapsible-body" id="recurringPanelBody">
+            <p class="recurring-helper" data-i18n="settings.recurring.helper">例如月租、電話費、薪金，先設定好，之後提醒自己記低。</p>
+            <form class="recurring-form" id="recurringForm">
+              <label class="recurring-field">
+                <span data-i18n="settings.recurring.type">類型</span>
+                <select id="recurringType" aria-label="收支類型">
+                  <option value="expense" data-i18n="type.expense">支出</option>
+                  <option value="income" data-i18n="type.income">收入</option>
+                </select>
+              </label>
+              <label class="recurring-field">
+                <span data-i18n="common.category">分類</span>
+                <div class="recurring-category-control">
+                  <div class="recurring-category-preview" id="recurringCategoryPreview" aria-hidden="true"></div>
+                  <select id="recurringCategory" aria-label="分類"></select>
+                </div>
+              </label>
+              <label class="recurring-field">
+                <span data-i18n="common.account">帳戶</span>
+                <select id="recurringAccount" aria-label="帳戶"></select>
+              </label>
+              <label class="recurring-field">
+                <span data-i18n="amount.label">金額</span>
+                <input id="recurringAmount" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" />
+              </label>
+              <label class="recurring-field">
+                <span data-i18n="settings.recurring.frequency">頻率</span>
+                <select id="recurringFrequency" aria-label="頻率">
+                  <option value="monthly" data-i18n="settings.recurring.monthly">每月</option>
+                  <option value="weekly" data-i18n="settings.recurring.weekly">每週</option>
+                </select>
+              </label>
+              <label class="recurring-field">
+                <span data-i18n="settings.recurring.nextDate">下次日期</span>
+                <input id="recurringNextRun" type="date" aria-label="下次日期" />
+              </label>
+              <label class="recurring-field recurring-note-field">
+                <span data-i18n="common.note">備註</span>
+                <input id="recurringNote" type="text" maxlength="20" placeholder="薪金、月租、訂閱" data-i18n-placeholder="settings.recurring.notePlaceholder" />
+              </label>
+              <button type="submit" data-i18n="common.add">新增</button>
+            </form>
+            <div id="recurringList" class="recurring-list"></div>
+          </div>
+        </section>
+
+        <section class="preference-panel" aria-label="偏好設定">
+          <div class="setting-row has-icon">
+            <span class="settings-option-icon settings-option-icon-sound" aria-hidden="true">
+              <svg class="settings-option-svg settings-option-svg-sound" viewBox="0 0 32 32" focusable="false">
+                <path d="M7 13h4.2L17 8.4v15.2L11.2 19H7z" />
+                <path d="M20.3 12c1.1 1 1.7 2.4 1.7 4s-.6 3-1.7 4" />
+                <path d="M23.7 9.4c2 1.6 3.1 3.9 3.1 6.6s-1.1 5-3.1 6.6" />
+              </svg>
+            </span>
+            <div class="setting-row-copy">
+              <strong data-i18n="settings.sound.title">音效</strong>
+              <span data-i18n="settings.sound.copy">按操作需要選擇安靜或完整回饋</span>
+            </div>
+            <div class="sound-mode-control" id="soundModeControl" aria-label="音效模式">
+              <button type="button" data-sound-mode="off">
+                <span class="sound-symbol sound-symbol-off" aria-hidden="true">
+                  <svg class="sound-symbol-svg sound-symbol-svg-off" viewBox="0 0 24 24" focusable="false">
+                    <path d="M4 9.5h3.4L12 5.8v12.4l-4.6-3.7H4z" />
+                    <path d="M20 5 5 20" />
+                  </svg>
+                </span>
+                <span data-i18n="settings.sound.off">關</span>
+              </button>
+              <button type="button" data-sound-mode="light">
+                <span class="sound-symbol sound-symbol-light" aria-hidden="true">
+                  <svg class="sound-symbol-svg sound-symbol-svg-light" viewBox="0 0 24 24" focusable="false">
+                    <path d="M4 9.5h3.4L12 5.8v12.4l-4.6-3.7H4z" />
+                    <path d="M15.5 9c.9.8 1.4 1.8 1.4 3s-.5 2.2-1.4 3" />
+                  </svg>
+                </span>
+                <span data-i18n="settings.sound.light">輕量</span>
+              </button>
+              <button type="button" data-sound-mode="full">
+                <span class="sound-symbol sound-symbol-full" aria-hidden="true">
+                  <svg class="sound-symbol-svg sound-symbol-svg-full" viewBox="0 0 24 24" focusable="false">
+                    <path d="M4 9.5h3.4L12 5.8v12.4l-4.6-3.7H4z" />
+                    <path d="M15 8.5c1.2.9 1.9 2.1 1.9 3.5s-.7 2.6-1.9 3.5" />
+                    <path d="M17.7 6.2c1.8 1.4 2.8 3.4 2.8 5.8s-1 4.4-2.8 5.8" />
+                  </svg>
+                </span>
+                <span data-i18n="settings.sound.full">完整</span>
+              </button>
+            </div>
+          </div>
+          <div class="setting-row has-icon">
+            <span class="settings-option-icon settings-option-icon-language" aria-hidden="true">
+              <svg class="settings-option-svg settings-option-svg-language" viewBox="0 0 32 32" focusable="false">
+                <path d="M5 7.5h13.2c1.8 0 3.2 1.4 3.2 3.2v7.1c0 1.8-1.4 3.2-3.2 3.2h-5.5L7 25.2V21H5.8c-1.8 0-3.2-1.4-3.2-3.2v-7.1C2.6 8.9 4 7.5 5.8 7.5Z" />
+                <path d="M15.2 13.6h10.4c1.7 0 3 1.3 3 3v5.7c0 1.7-1.3 3-3 3H25v3.3l-4.2-3.3h-5.6c-1.7 0-3-1.3-3-3v-5.7c0-1.7 1.3-3 3-3Z" />
+                <text x="7.2" y="17.2">文</text>
+                <text x="18.5" y="22.7">A</text>
+              </svg>
+            </span>
+            <div class="setting-row-copy">
+              <strong data-i18n="settings.language.title">語言</strong>
+              <span data-i18n="settings.language.copy">選擇 App 顯示語言</span>
+            </div>
+            <select class="language-select" id="languageSelect" aria-label="語言">
+              <option value="zh-Hant">繁體中文</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="data-management-panel" aria-label="資料管理">
+          <div class="section-title">
+            <h1 data-i18n="settings.data.title">資料管理</h1>
+            <span data-i18n="settings.data.subtitle">教學 / 設定 / 清除</span>
+          </div>
+          <p class="data-management-note" data-i18n="settings.data.copy">重看使用教學會回到首頁播放拖動示範；重新首次設定會保留現有資料；清除所有資料會移除記帳記錄、帳戶、分類、預算、儲錢目標和每月固定項目。</p>
+          <div class="data-management-actions">
+            <button class="guide-button" id="replayUsageGuideButton" type="button" data-i18n="settings.data.replayGuide">重看使用教學</button>
+            <button class="guide-button neutral" id="setupRestartButton" type="button" data-i18n="settings.data.restartSetup">重新首次設定</button>
+          </div>
+          <div class="danger-management-actions" aria-label="危險操作">
+            <button class="danger-button" id="clearDataButton" type="button" data-i18n="settings.data.clearAll">清除所有資料</button>
+          </div>
+        </section>
+
+        <section class="backup-panel" aria-label="資料備份">
+          <div class="section-title">
+            <h1 data-i18n="settings.backup.title">資料備份</h1>
+          </div>
+          <div class="backup-group">
+            <strong data-i18n="settings.backup.localTitle">本機備份</strong>
+            <p data-i18n="settings.backup.localCopy">資料仍然先存在這部裝置，需要時可以手動匯出或還原。</p>
+            <div class="backup-actions">
+              <button class="backup-button" id="exportDataButton" type="button" data-i18n="settings.backup.export">匯出備份</button>
+              <button class="backup-button neutral" id="exportCsvButton" type="button" data-i18n="settings.backup.exportCsv">匯出 CSV</button>
+              <button class="backup-button secondary" id="importDataButton" type="button" data-i18n="settings.backup.import">匯入還原</button>
+            </div>
+          </div>
+          <div class="cloud-backup-card" id="cloudBackupPanel">
+            <div>
+              <strong data-i18n="settings.backup.driveTitle">Google Drive 備份</strong>
+              <p id="cloudBackupStatus" class="cloud-status" data-i18n="backup.cloud.disconnected">未連接。你可以繼續只用本機記帳。</p>
+            </div>
+            <div class="cloud-backup-actions">
+              <button class="backup-button" id="connectGoogleDriveButton" type="button" data-i18n="settings.backup.connectDrive">連接 Google Drive</button>
+              <button class="backup-button" id="backupToDriveButton" type="button" disabled data-i18n="settings.backup.backupNow">立即備份</button>
+              <button class="backup-button secondary" id="restoreFromDriveButton" type="button" disabled data-i18n="settings.backup.restoreCloud">從雲端還原</button>
+              <button class="backup-button neutral" id="disconnectGoogleDriveButton" type="button" disabled data-i18n="settings.backup.disconnect">解除連接</button>
+            </div>
+          </div>
+          <input class="sr-only" id="importDataInput" type="file" accept="application/json,.json" />
+        </section>
+      </section>
+
+      <nav class="bottom-nav" aria-label="主要頁面">
+        <button type="button" data-page-target="records" data-i18n="nav.records">記錄</button>
+        <button type="button" data-page-target="accounts" data-i18n="nav.accounts">帳戶</button>
+        <button class="nav-add is-active" type="button" data-page-target="home" aria-label="快速記帳">
+          <img class="nav-add-icon" src="assets/ui/nav-money-pouch-plus.png" alt="" aria-hidden="true" draggable="false" />
+        </button>
+        <button type="button" data-page-target="stats" data-i18n="nav.stats">統計</button>
+        <button type="button" data-page-target="manage" data-i18n="nav.settings">設定</button>
+      </nav>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <dialog class="language-gate-dialog" id="languageGateDialog" aria-label="Choose language / 選擇語言">
+      <form method="dialog">
+        <section class="language-gate-hero">
+          <img src="assets/hamster-mascot/app/app-icon-192.png" alt="" aria-hidden="true" draggable="false" />
+          <span>Welcome</span>
+          <h1>Choose language</h1>
+          <p>Please choose your display language.</p>
+        </section>
+        <div class="language-choice-list" role="list" aria-label="Language choices">
+          <button class="language-choice-button" type="button" data-language-choice="zh-Hant" lang="zh-Hant">
+            <strong>繁體中文</strong>
+            <span>使用繁體中文開始</span>
+          </button>
+          <button class="language-choice-button" type="button" data-language-choice="en" lang="en">
+            <strong>English</strong>
+            <span>Start in English</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="emoji-picker-dialog" id="emojiPickerDialog">
+      <form method="dialog">
+        <div class="dialog-head">
+          <span>圖示</span>
+          <strong>選擇圖示</strong>
+        </div>
+        <div class="emoji-picker-grid" id="emojiPickerGrid" aria-label="選擇圖示"></div>
+        <menu>
+          <button value="cancel" type="submit">取消</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="welcome-dialog" id="welcomeDialog" aria-label="歡迎使用守財倉鼠記帳">
+      <form method="dialog">
+        <section class="welcome-language">
+          <label for="welcomeLanguageSelect">
+            <span data-i18n="welcome.language.title">選擇 App 顯示語言</span>
+          </label>
+          <select class="language-select" id="welcomeLanguageSelect" aria-label="選擇 App 顯示語言" data-i18n-aria="welcome.language.title">
+            <option value="zh-Hant">繁體中文</option>
+            <option value="en">English</option>
+          </select>
+        </section>
+        <section class="welcome-hero">
+          <img src="assets/hamster-mascot/app/app-icon-192.png" alt="守財倉鼠" />
+          <span data-i18n="welcome.eyebrow">歡迎使用</span>
+          <h1 data-i18n="welcome.title">守財倉鼠記帳</h1>
+          <p data-i18n="welcome.copy">輕鬆記低每日使費，唔使一開始填好多資料。</p>
+        </section>
+        <div class="welcome-gesture" aria-label="快速記帳玩法">
+          <strong data-i18n="welcome.gesture.title">按住倉鼠</strong>
+          <div>
+            <span data-i18n="home.drag.expenseHint">↑ 上拖支出</span>
+            <span data-i18n="home.drag.incomeHint">↓ 下拖收入</span>
+          </div>
+        </div>
+        <ul class="welcome-points">
+          <li data-i18n="welcome.point.noForms">不用填表格</li>
+          <li data-i18n="welcome.point.lightStart">想記先記，之後慢慢整理</li>
+          <li data-i18n="welcome.point.laterSettings">帳戶、預算、儲錢目標都可稍後設定</li>
+        </ul>
+        <menu class="welcome-actions">
+          <button class="welcome-primary" id="welcomeStartButton" type="button" data-i18n="welcome.start">直接開始</button>
+          <button class="welcome-secondary" id="welcomeTutorialButton" type="button" data-i18n="welcome.tutorial">看倉鼠示範</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="setup-dialog" id="setupDialog">
+      <form id="setupForm" method="dialog">
+        <div class="dialog-head setup-head">
+          <strong>首次使用設定</strong>
+        </div>
+        <div class="setup-intro">
+          <strong>先選常用分類</strong>
+          <p>倉鼠會把它們放到拖動快捷欄，之後所有設定都可以慢慢改。</p>
+        </div>
+        <section class="setup-section" aria-label="常用分類">
+          <div class="setup-section-title">
+            <strong>常用分類</strong>
+            <span>拖動時優先出現</span>
+          </div>
+          <div class="setup-category-choices" id="setupCategoryChoices"></div>
+        </section>
+        <section class="setup-section" aria-label="儲錢目標">
+          <div class="setup-section-title">
+            <strong>儲錢目標</strong>
+            <span>可稍後修改</span>
+          </div>
+          <div class="setup-goal-fields" id="setupGoalFields">
+            <label>
+              <span>目標名稱</span>
+              <input id="setupGoalName" maxlength="16" placeholder="旅行基金" />
+            </label>
+            <label>
+              <span>目標金額</span>
+              <input id="setupGoalTarget" type="number" inputmode="decimal" min="0" step="1" placeholder="5000" />
+            </label>
+          </div>
+        </section>
+        <menu>
+          <button value="later" type="submit">稍後</button>
+          <button class="primary-action" id="completeSetupButton" value="complete" type="submit">完成設定</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="goal-edit-dialog" id="goalEditDialog">
+      <form method="dialog">
+        <div class="dialog-head">
+          <span>儲錢目標</span>
+          <strong>修改目標</strong>
+        </div>
+        <div class="goal-edit-fields">
+          <label>
+            <span>目標名稱</span>
+            <input id="goalEditName" maxlength="16" placeholder="旅行基金" />
+          </label>
+          <label>
+            <span>目標金額</span>
+            <input id="goalEditTarget" type="number" inputmode="decimal" min="1" step="1" placeholder="5000" />
+          </label>
+        </div>
+        <menu>
+          <button value="cancel" type="submit">取消</button>
+          <button class="primary-action" value="save" type="submit">儲存</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="quick-add-dialog" id="quickAddDialog">
+      <form method="dialog">
+        <div class="dialog-head">
+          <span data-i18n="quick.title">快速記帳</span>
+          <strong data-i18n="quick.chooseCategory">先選分類</strong>
+        </div>
+        <div class="quick-type-switch" id="quickTypeSwitch" aria-label="選擇收支類型">
+          <button class="is-active" type="button" data-quick-type="expense" data-i18n="type.expense">支出</button>
+          <button type="button" data-quick-type="income" data-i18n="type.income">收入</button>
+        </div>
+        <div class="quick-add-copy" data-i18n="quick.copy">想更快？按住倉鼠上拖支出，下拖收入。</div>
+        <div class="quick-category-section">
+          <div class="quick-section-title" data-i18n="quick.recent">最近分類</div>
+          <div class="quick-category-grid" id="quickRecentCategories"></div>
+        </div>
+        <div class="quick-category-section">
+          <div class="quick-section-title" data-i18n="quick.allCategories">全部分類</div>
+          <div class="quick-category-grid" id="quickAllCategories"></div>
+        </div>
+        <menu>
+          <button value="cancel" type="submit" data-i18n="common.cancel">取消</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="amount-dialog" id="amountDialog">
+      <form method="dialog">
+        <div class="dialog-head">
+          <span id="dialogType">支出</span>
+          <strong id="dialogCategory">飲食</strong>
+        </div>
+        <div class="dialog-summary-row">
+          <strong class="dialog-summary" id="dialogSummary">支出 · 飲食</strong>
+          <button class="dialog-toggle-details" id="dialogToggleDetailsButton" type="button" data-i18n="common.edit">修改</button>
+        </div>
+        <div class="dialog-picker" aria-label="更改收支和分類" data-i18n-aria="amount.changeTypeCategory">
+          <div class="dialog-type-switch" id="dialogTypeSwitch">
+            <button type="button" data-dialog-type="expense" data-i18n="type.expense">支出</button>
+            <button type="button" data-dialog-type="income" data-i18n="type.income">收入</button>
+          </div>
+          <select id="dialogCategorySelect" aria-label="選擇分類"></select>
+        </div>
+        <label for="amountInput" data-i18n="amount.label">金額</label>
+        <input id="amountInput" class="sr-only" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0.00" />
+        <div class="amount-display" id="amountDisplay">$0</div>
+        <div class="number-pad" id="numberPad" aria-label="數字鍵盤" data-i18n-aria="amount.numberPad"></div>
+        <div class="dialog-meta-row" id="dialogMetaRow" aria-label="記帳設定" data-i18n-aria="amount.dialogSettings">
+          <button class="dialog-meta-button" id="dialogDateButton" type="button" data-meta-panel="date">
+            <span data-i18n="amount.meta.date">日期</span>
+            <strong id="dialogDateSummary">今天</strong>
+          </button>
+          <button class="dialog-meta-button" id="dialogAccountButton" type="button" data-meta-panel="account">
+            <span data-i18n="common.account">帳戶</span>
+            <strong id="dialogAccountSummary">現金</strong>
+          </button>
+          <button class="dialog-meta-button" id="dialogNoteButton" type="button" data-meta-panel="note">
+            <span data-i18n="common.note">備註</span>
+            <strong id="dialogNoteSummary">未填</strong>
+          </button>
+        </div>
+        <div class="dialog-meta-panel" id="dialogMetaPanel" hidden>
+          <div class="dialog-meta-panel-head">
+            <strong id="dialogMetaPanelTitle">修改設定</strong>
+            <button id="dialogMetaCloseButton" type="button" data-i18n="common.collapse">收起</button>
+          </div>
+          <div class="dialog-meta-section" id="dialogDateSection" data-meta-section="date">
+            <div class="dialog-date-time-grid">
+              <label for="transactionDateInput">
+                <span data-i18n="amount.meta.date">日期</span>
+                <input id="transactionDateInput" class="dialog-date-input" type="date" />
+              </label>
+              <label for="transactionTimeInput">
+                <span data-i18n="amount.meta.time">時間</span>
+                <input id="transactionTimeInput" class="dialog-time-input" type="time" />
+              </label>
+            </div>
+          </div>
+          <div class="dialog-meta-section" id="dialogAccountSection" data-meta-section="account">
+            <label data-i18n="common.account">帳戶</label>
+            <div class="account-choices" id="accountChoices" aria-label="選擇帳戶"></div>
+          </div>
+          <div class="dialog-meta-section" id="dialogNoteSection" data-meta-section="note">
+            <label for="noteInput" data-i18n="common.note">備註</label>
+            <input id="noteInput" class="note-input" type="text" maxlength="28" placeholder="例如：咖啡、地鐵、午餐" data-i18n-placeholder="amount.notePlaceholder" />
+          </div>
+        </div>
+        <menu>
+          <button value="cancel" type="submit" data-i18n="common.cancel">取消</button>
+          <button id="saveButton" value="save" type="submit" data-i18n="common.done">完成</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="confirm-dialog cloud-conflict-dialog" id="cloudConflictDialog">
+      <form method="dialog">
+        <div class="dialog-head">
+          <span>Google Drive</span>
+          <strong data-i18n="backup.conflict.title">選擇備份方式</strong>
+        </div>
+        <p id="cloudConflictSummary" data-i18n="backup.cloud.conflictCopy">本機和雲端都有資料，請選擇要點處理。</p>
+        <div class="cloud-conflict-options">
+          <button class="backup-button" value="upload-local" type="submit" data-i18n="backup.conflict.uploadLocal">保留本機並上傳</button>
+          <button class="backup-button secondary" value="restore-cloud" type="submit" data-i18n="backup.conflict.restoreCloud">使用雲端還原</button>
+          <button class="backup-button neutral" value="merge" type="submit" data-i18n="backup.conflict.merge">合併資料</button>
+        </div>
+        <menu>
+          <button value="cancel" type="submit" data-i18n="common.cancel">取消</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="confirm-dialog" id="clearDataDialog">
+      <form method="dialog">
+        <div class="dialog-head">
+          <span data-i18n="clearData.confirmLabel">確認</span>
+          <strong data-i18n="clearData.title">清除所有資料</strong>
+        </div>
+        <p data-i18n="clearData.copy">這會清除記帳記錄、帳戶、分類、預算、儲錢目標和每月固定項目，並重新開啟首次設定。</p>
+        <label class="confirm-check">
+          <input id="clearDataConfirmCheck" type="checkbox" />
+          <span data-i18n="clearData.ack">我明白清除後不能復原</span>
+        </label>
+        <menu>
+          <button value="cancel" type="submit" data-i18n="common.cancel">取消</button>
+          <button class="danger-confirm" id="clearDataConfirmButton" value="clear" type="submit" disabled data-i18n="clearData.confirmButton">確認清除</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="tutorial-dialog" id="tutorialDialog">
+      <form method="dialog">
+        <div class="dialog-head">
+          <span data-i18n="tutorial.label">教學</span>
+          <strong id="tutorialStepLabel">1 / 5</strong>
+        </div>
+        <div class="tutorial-body">
+          <strong id="tutorialTitle">首頁</strong>
+          <p id="tutorialText">按住倉鼠，向上是支出，向下是收入。</p>
+        </div>
+        <menu>
+          <button id="tutorialPrevButton" type="button" data-i18n="tutorial.prev">上一步</button>
+          <button id="tutorialNextButton" type="button">下一步</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog class="day-detail-dialog" id="dayDetailDialog">
+      <form method="dialog">
+        <div class="dialog-head">
+          <span data-i18n="dayDetail.label">明細</span>
+          <strong id="dayDetailTitle">本日記錄</strong>
+        </div>
+        <div class="day-detail-summary" id="dayDetailSummary"></div>
+        <ul class="day-detail-list" id="dayDetailList"></ul>
+        <menu>
+          <button value="close" type="submit" data-i18n="common.close">關閉</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
